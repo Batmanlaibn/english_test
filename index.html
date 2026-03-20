@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ЭЕШ · Англи Хэл 2021</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#111111;
+  --surface:#1a1a1a;
+  --surface2:#222222;
+  --border:#2e2e2e;
+  --orange:#ff4d00;
+  --orange-dim:rgba(255,77,0,0.12);
+  --correct:#00c97a;
+  --wrong:#ff3b3b;
+  --text:#f0f0f0;
+  --muted:#666;
+  --radius:4px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Space Grotesk',sans-serif;
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── CANVAS ASCII ── */
+#ascii-canvas{
+  position:fixed;
+  top:0;right:0;
+  width:52vw;height:100vh;
+  pointer-events:none;
+  z-index:0;
+  opacity:0.18;
+}
+
+/* ── NAVBAR ── */
+nav{
+  position:fixed;top:0;left:0;right:0;
+  z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 5%;
+  height:64px;
+  background:rgba(17,17,17,0.92);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{
+  font-size:1rem;font-weight:700;
+  letter-spacing:0.18em;text-transform:uppercase;
+  color:var(--text);
+}
+.nav-logo span{color:var(--orange)}
+.nav-score{
+  display:flex;gap:28px;align-items:center;
+}
+.nav-stat{
+  display:flex;flex-direction:column;align-items:center;
+  gap:1px;
+}
+.nav-stat .v{
+  font-size:1.1rem;font-weight:700;line-height:1;
+}
+.nav-stat .l{
+  font-size:0.58rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--muted);
+}
+.nav-stat .v.answered{color:var(--text)}
+.nav-stat .v.correct{color:var(--correct)}
+.nav-stat .v.wrong{color:var(--wrong)}
+.nav-stat .v.pct{color:var(--orange)}
+.nav-rules{
+  background:var(--orange);color:#fff;border:none;
+  padding:9px 18px;
+  font-family:inherit;font-size:0.72rem;font-weight:700;
+  letter-spacing:0.12em;text-transform:uppercase;
+  cursor:pointer;
+  transition:background 0.2s;
+}
+.nav-rules:hover{background:#e04400}
+
+/* ── PROGRESS ── */
+.prog-bar{
+  position:fixed;top:64px;left:0;right:0;z-index:99;
+  height:2px;background:transparent;
+}
+.prog-fill{
+  height:100%;background:var(--orange);
+  transition:width 0.4s ease;width:0%;
+}
+
+/* ── TAB BAR ── */
+.tabbar{
+  position:fixed;top:66px;left:0;right:0;z-index:98;
+  background:var(--bg);
+  border-bottom:1px solid var(--border);
+  display:flex;overflow-x:auto;
+  scrollbar-width:none;
+  padding:0 5%;
+}
+.tabbar::-webkit-scrollbar{display:none}
+.tab{
+  flex-shrink:0;
+  padding:14px 18px;
+  font-size:0.7rem;font-weight:600;
+  letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--muted);cursor:pointer;
+  border-bottom:2px solid transparent;
+  white-space:nowrap;
+  transition:color 0.2s,border-color 0.2s;
+  user-select:none;
+}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--orange);border-bottom-color:var(--orange)}
+.tab-sep{
+  width:1px;background:var(--border);
+  margin:12px 8px;flex-shrink:0;
+}
+
+/* ── MAIN ── */
+main{
+  position:relative;z-index:10;
+  padding:160px 5% 80px;
+  max-width:860px;
+}
+
+/* ── SECTION ── */
+.section-panel{display:none}
+.section-panel.active{display:block;animation:fadeUp 0.3s ease}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(10px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+.section-header{margin-bottom:48px}
+.section-header h2{
+  font-size:clamp(2rem,5vw,3.2rem);
+  font-weight:700;
+  letter-spacing:-0.02em;
+  line-height:1.05;
+  color:var(--text);
+}
+.section-header p{
+  color:var(--muted);font-size:0.88rem;
+  margin-top:10px;line-height:1.6;
+}
+
+/* ── Q-GROUP ── */
+.q-group{margin-bottom:56px}
+.q-group-label{
+  font-size:0.68rem;font-weight:700;
+  letter-spacing:0.14em;text-transform:uppercase;
+  color:var(--orange);
+  margin-bottom:20px;
+  padding-bottom:12px;
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;gap:10px;
+}
+.q-group-label::before{
+  content:'';display:block;
+  width:3px;height:14px;background:var(--orange);flex-shrink:0;
+}
+
+/* ── Q-CARD ── */
+.q-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-left:3px solid transparent;
+  padding:24px 28px;
+  margin-bottom:12px;
+  transition:border-color 0.2s;
+  position:relative;
+}
+.q-card:hover{border-color:var(--border);background:#1e1e1e}
+.q-card.answered{border-left-color:var(--orange)}
+.q-card.revealed.correct-card{border-left-color:var(--correct)}
+.q-card.revealed.wrong-card{border-left-color:var(--wrong)}
+
+.q-num{
+  font-size:0.68rem;font-weight:700;
+  letter-spacing:0.14em;text-transform:uppercase;
+  color:var(--orange);
+  margin-bottom:10px;
+  display:flex;align-items:center;gap:10px;
+}
+.q-num .pts{
+  font-size:0.6rem;
+  background:rgba(255,77,0,0.1);
+  color:var(--orange);
+  padding:2px 8px;letter-spacing:0.08em;
+}
+.q-text{
+  font-size:0.96rem;line-height:1.65;
+  color:var(--text);margin-bottom:18px;
+  font-weight:400;
+}
+.q-passage{
+  background:var(--surface2);
+  border-left:2px solid var(--border);
+  padding:16px 20px;
+  margin-bottom:18px;
+  font-size:0.87rem;line-height:1.75;
+  color:#999;
+}
+
+/* ── OPTIONS ── */
+.options{display:grid;gap:6px}
+.option{
+  display:flex;align-items:center;gap:12px;
+  padding:12px 16px;
+  background:var(--surface2);
+  border:1px solid var(--border);
+  cursor:pointer;
+  transition:all 0.15s;
+  font-size:0.91rem;
+  user-select:none;
+}
+.option:hover:not(.disabled){
+  background:#252525;
+  border-color:#444;
+  transform:translateX(4px);
+}
+.option.selected{background:var(--orange-dim);border-color:var(--orange);color:var(--orange)}
+.option.correct-ans{background:rgba(0,201,122,0.08);border-color:var(--correct);color:var(--correct)}
+.option.wrong-ans{background:rgba(255,59,59,0.08);border-color:var(--wrong);color:var(--wrong);opacity:0.6;text-decoration:line-through}
+.option.disabled{pointer-events:none}
+
+.opt-letter{
+  width:24px;height:24px;
+  background:var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:0.65rem;font-weight:700;letter-spacing:0.05em;
+  flex-shrink:0;transition:background 0.15s;
+}
+.option.selected .opt-letter{background:var(--orange);color:#fff}
+.option.correct-ans .opt-letter{background:var(--correct);color:#000}
+.option.wrong-ans .opt-letter{background:var(--wrong);color:#fff}
+
+/* ── FEEDBACK ── */
+.q-feedback{
+  margin-top:10px;
+  display:none;flex-direction:column;
+  overflow:hidden;
+}
+.q-feedback.show{display:flex}
+.fb-result{
+  display:flex;align-items:center;gap:8px;
+  padding:10px 14px;
+  font-size:0.82rem;font-weight:700;
+  letter-spacing:0.04em;
+}
+.q-feedback.ok .fb-result{background:rgba(0,201,122,0.1);color:var(--correct)}
+.q-feedback.no .fb-result{background:rgba(255,59,59,0.08);color:var(--wrong)}
+.fb-explanation{
+  padding:12px 14px;
+  font-size:0.82rem;line-height:1.7;
+  color:#888;
+  background:rgba(255,255,255,0.02);
+  border-top:1px solid var(--border);
+  animation:fadeUp 0.3s ease;
+}
+.fb-explanation strong{color:var(--orange);font-weight:600}
+
+/* ── ACCORDION ── */
+.accordion{
+  border:1px solid var(--border);
+  margin-bottom:28px;
+  background:var(--surface);
+}
+.accordion-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;cursor:pointer;user-select:none;
+  transition:background 0.15s;
+}
+.accordion-header:hover{background:var(--surface2)}
+.accordion-title{
+  font-size:0.7rem;font-weight:700;
+  letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--text);
+  display:flex;align-items:center;gap:10px;
+}
+.accordion-title .acc-icon{font-size:0.9rem}
+.accordion-arrow{
+  font-size:0.6rem;color:var(--muted);
+  transition:transform 0.3s;
+}
+.accordion.open .accordion-arrow{transform:rotate(180deg);color:var(--orange)}
+.accordion-body{
+  max-height:0;overflow:hidden;
+  transition:max-height 0.4s cubic-bezier(0.4,0,0.2,1);
+  padding:0 20px;
+}
+.accordion.open .accordion-body{max-height:2000px;padding:0 20px 20px}
+.accordion-inner{
+  border-top:1px solid var(--border);
+  padding-top:16px;
+  font-size:0.87rem;line-height:1.75;
+  color:#888;
+}
+.accordion-inner p{margin-bottom:10px}
+.accordion-inner p:last-child{margin-bottom:0}
+.accordion-inner strong{color:var(--orange)}
+.accordion-inner em{color:var(--correct);font-style:normal;font-weight:500}
+
+/* ── PASSAGE TOGGLE ── */
+.passage-toggle-btn{
+  display:inline-flex;align-items:center;gap:6px;
+  margin-bottom:10px;padding:7px 16px;
+  background:rgba(255,77,0,0.08);
+  border:1px solid rgba(255,77,0,0.25);
+  font-size:0.7rem;font-weight:700;
+  letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--orange);cursor:pointer;
+  transition:all 0.2s;user-select:none;
+}
+.passage-toggle-btn:hover{background:rgba(255,77,0,0.15)}
+.passage-toggle-btn .arr{transition:transform 0.25s;display:inline-block}
+.passage-full{max-height:0;overflow:hidden;transition:max-height 0.4s cubic-bezier(0.4,0,0.2,1)}
+.passage-full.open{max-height:1000px}
+
+/* ── ACTIONS ── */
+.actions{
+  display:flex;gap:12px;margin-top:48px;flex-wrap:wrap;
+  align-items:center;justify-content:space-between;
+}
+.btn{
+  padding:13px 28px;
+  font-family:inherit;font-size:0.72rem;
+  font-weight:700;letter-spacing:0.12em;text-transform:uppercase;
+  cursor:pointer;border:none;
+  transition:all 0.2s;
+}
+.btn-primary{background:var(--orange);color:#fff}
+.btn-primary:hover{background:#e04400;transform:translateY(-1px)}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-outline:hover{border-color:var(--text)}
+.btn-danger{background:transparent;color:var(--wrong);border:1px solid rgba(255,59,59,0.25)}
+.btn-danger:hover{background:rgba(255,59,59,0.08)}
+
+/* ── RESULTS ── */
+.result-screen{padding:20px 0}
+.result-grade{
+  font-size:clamp(5rem,12vw,8rem);
+  font-weight:700;letter-spacing:-0.04em;
+  line-height:1;color:var(--orange);
+}
+.result-label{
+  font-size:0.78rem;letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--muted);margin-top:10px;
+}
+.result-stats{
+  display:flex;gap:16px;margin:40px 0;flex-wrap:wrap;
+}
+.result-stat{
+  background:var(--surface);border:1px solid var(--border);
+  padding:20px 28px;text-align:center;flex:1;min-width:120px;
+}
+.result-stat .n{font-size:2rem;font-weight:700;line-height:1}
+.result-stat .n.c{color:var(--correct)}
+.result-stat .n.w{color:var(--wrong)}
+.result-stat .t{font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.tier-badge{
+  display:inline-block;padding:8px 20px;
+  font-size:0.72rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;
+  margin-top:16px;
+}
+.tier-A{background:rgba(0,201,122,0.1);color:var(--correct);border:1px solid rgba(0,201,122,0.25)}
+.tier-B{background:rgba(94,164,240,0.1);color:#5ea4f0;border:1px solid rgba(94,164,240,0.25)}
+.tier-C{background:rgba(255,77,0,0.1);color:var(--orange);border:1px solid rgba(255,77,0,0.25)}
+.tier-D{background:rgba(255,59,59,0.1);color:var(--wrong);border:1px solid rgba(255,59,59,0.25)}
+
+/* ── ANSWER KEY TABLE ── */
+.answer-key{display:none;margin-top:20px}
+.answer-key.show{display:block}
+.ak-table{width:100%;border-collapse:collapse;font-size:0.85rem}
+.ak-table th{
+  background:var(--surface2);color:var(--muted);
+  font-size:0.65rem;letter-spacing:0.1em;text-transform:uppercase;
+  padding:10px 14px;text-align:left;
+  border-bottom:1px solid var(--border);
+}
+.ak-table td{padding:9px 14px;border-bottom:1px solid rgba(46,46,46,0.5)}
+.ak-table tr:hover td{background:rgba(255,255,255,0.02)}
+.ak-mark{font-weight:700}
+.ak-mark.ok{color:var(--correct)}
+.ak-mark.no{color:var(--wrong)}
+
+/* ── MODAL ── */
+.modal-bg{
+  display:none;position:fixed;inset:0;
+  background:rgba(0,0,0,0.85);z-index:200;
+  align-items:center;justify-content:center;
+  padding:20px;
+}
+.modal-bg.open{display:flex}
+.modal{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-top:2px solid var(--orange);
+  padding:40px;max-width:520px;width:100%;
+  position:relative;animation:fadeUp 0.3s ease;
+}
+.modal h3{
+  font-size:1.2rem;font-weight:700;
+  letter-spacing:-0.01em;margin-bottom:24px;
+  color:var(--text);
+}
+.modal h3 span{color:var(--orange)}
+.modal ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:14px}
+.modal ul li{
+  display:flex;gap:12px;font-size:0.87rem;line-height:1.6;color:#ccc;
+}
+.modal ul li::before{content:'→';color:var(--orange);flex-shrink:0;font-weight:700}
+.modal-close{
+  position:absolute;top:14px;right:18px;
+  background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;
+}
+.modal-close:hover{color:var(--text)}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border)}
+
+@media(max-width:640px){
+  main{padding:140px 4% 60px}
+  .q-card{padding:18px 16px}
+  .nav-score{gap:16px}
+}
+</style>
+</head>
+<body>
+
+<canvas id="ascii-canvas"></canvas>
+
+<!-- MODAL -->
+<div class="modal-bg" id="rulesModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeRules()">✕</button>
+    <h3><span>ЭЕШ</span> — Шалгалтын Дүрэм</h3>
+    <ul>
+      <li>Нийт <strong>66 асуулт</strong> — Part I (46) ба Part II (20) гэж хуваагдана.</li>
+      <li>Хариулт сонгосон даруй <strong>автоматаар шалгагдана</strong> — зөв/буруу тэмдэглэгдэнэ.</li>
+      <li>Дээрх <strong>таб</strong>-уудаар хэсгүүд хооронд шилжинэ.</li>
+      <li>Баруун дээд буланд <strong>хариулсан / зөв / буруу / %</strong> тоолуур харагдана.</li>
+      <li>Хариулт сонгосны дараа <strong>өөрчлөх боломжгүй</strong>.</li>
+      <li>Хариултын түлхүүр нь 2021 оны ЭЕШ-ын <strong>Variation A</strong>-д тохирно.</li>
+    </ul>
+    <div style="margin-top:28px">
+      <button class="btn btn-primary" onclick="closeRules()" style="width:100%">ЭХЛЭХ +</button>
+      <a href="https://grammar-guru-wlv2.vercel.app/" target="_blank" class="btn btn-outline" style="width:100%;margin-top:10px;display:block;text-align:center;text-decoration:none">📖 Дүрэм үзэх →</a>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">ЭЕШ <span>·</span> 2021</div>
+  <div class="nav-score">
+    <div class="nav-stat"><div class="v answered" id="sc-answered">0</div><div class="l">Хариулсан</div></div>
+    <div class="nav-stat"><div class="v correct" id="sc-correct">0</div><div class="l">Зөв</div></div>
+    <div class="nav-stat"><div class="v wrong" id="sc-wrong">0</div><div class="l">Буруу</div></div>
+    <div class="nav-stat"><div class="v pct" id="sc-pct">—</div><div class="l">%</div></div>
+    <a href="https://grammar-guru-wlv2.vercel.app/" target="_blank" class="nav-rules" style="text-decoration:none;display:inline-block">ДҮРЭМ</a>
+  </div>
+</nav>
+
+<div class="prog-bar"><div class="prog-fill" id="progressBar"></div></div>
+
+<!-- TABS -->
+<div class="tabbar">
+  <div class="tab active" onclick="showSection(0)">§1 Grammar</div>
+  <div class="tab" onclick="showSection(1)">§2 Vocabulary</div>
+  <div class="tab" onclick="showSection(2)">§3 Communication</div>
+  <div class="tab" onclick="showSection(3)">§4 Reading</div>
+  <div class="tab-sep"></div>
+  <div class="tab" onclick="showSection(5)">II · Personality</div>
+  <div class="tab" onclick="showSection(6)">II · Quantity</div>
+  <div class="tab" onclick="showSection(7)">II · Word Forms</div>
+  <div class="tab" onclick="showSection(8)">II · Synonym</div>
+  <div class="tab-sep"></div>
+  <div class="tab" onclick="showSection(4)">SCORE</div>
+</div>
+
+
+<main>
+<!-- ══════════════════ SECTION 1: GRAMMAR ══════════════════ -->
+<div class="section-panel active" id="sec-0">
+  <div class="section-header">
+    <h2>Section 1 — Grammar</h2>
+    <p>Доорх өгүүлбэрүүдийн хоосон зайг зөв хариултаар нөхнө үү.</p>
+  </div>
+
+  <div class="accordion" id="acc-grammar">
+    <div class="accordion-header" onclick="toggleAcc('acc-grammar')">
+      <div class="accordion-title">
+        <span class="acc-icon">📖</span>
+        Граммарын дүрмийн хураангуй — задгай харах
+      </div>
+      <div class="accordion-arrow">▼</div>
+    </div>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+        <p><strong>Артикл (A/An/The):</strong> Тоологддог нэр үгийн өмнө тодорхойгүй артикл «a» (гийгүүлэгч) эсвэл «an» (эгшиг) тавина. «The» тодорхой зүйлийн өмнө хэрэглэнэ.</p>
+        <p><strong>Харьцуулах зэрэг (Comparative):</strong> Хоёр зүйлийг харьцуулахад «more + adj» эсвэл «adj + -er» хэрэглэнэ. «Twice as ... as» = хэдэн дахин ижил байх.</p>
+        <p><strong>Холбоосон үг (Relative pronoun):</strong> «Who» — хүн, «which» — юм, «whose» — эзэмшил, «whom» — объект хүн.</p>
+        <p><strong>Present Simple:</strong> Давтагдах үйлдэлд хэрэглэнэ. 3-р бие нэг тоонд «-s/-es» нэмнэ.</p>
+        <p><strong>Present Perfect:</strong> «Has/have + V3» — өнгөрсөн туршлага, одоог хүртэл үргэлжилсэн үйлдэл.</p>
+        <p><strong>Present Perfect Continuous:</strong> «Has/have been + V-ing + for/since» — тодорхой хугацаанаас одоог хүртэл үргэлжилж буй үйлдэл.</p>
+        <p><strong>Past Simple:</strong> Тодорхой өнгөрсөн цагийг «yesterday, last week, ago» гэх мэт цагийн илэрхийллийн хамт хэрэглэнэ.</p>
+        <p><strong>Passive Voice:</strong> «Was/were + V3» (өнгөрсөн), «has/have been + V3» (Perfect).</p>
+        <p><strong>Reported Speech:</strong> «Am» → «was», «is» → «was», «will» → «would», «now» → «then».</p>
+        <p><strong>3-р нөхцөлт (3rd Conditional):</strong> «If + had + V3, would have + V3» — биелсэнгүй нөхцөл.</p>
+        <p><strong>Used to:</strong> «Used to + V» — өнгөрсөн үед тогтмол болж байсан зан байдал.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">A. Зөв хариултыг сонгоно уу (6×1=6 оноо)</div>
+
+    <!-- Q1 -->
+    <div class="q-card" id="qc-1">
+      <div class="q-num">1 <span class="pts">1 оноо</span></div>
+      <div class="q-text">We organize ___ competition for students to participate once a week.</div>
+      <div class="options" id="opts-1"></div>
+      <div class="q-feedback" id="fb-1"></div>
+    </div>
+
+    <!-- Q2 -->
+    <div class="q-card" id="qc-2">
+      <div class="q-num">2 <span class="pts">1 оноо</span></div>
+      <div class="q-text">Tom is ___ person than his classmates.</div>
+      <div class="options" id="opts-2"></div>
+      <div class="q-feedback" id="fb-2"></div>
+    </div>
+
+    <!-- Q3 -->
+    <div class="q-card" id="qc-3">
+      <div class="q-num">3 <span class="pts">1 оноо</span></div>
+      <div class="q-text">They brought ___ dressing table for their grandmother's birthday present.</div>
+      <div class="options" id="opts-3"></div>
+      <div class="q-feedback" id="fb-3"></div>
+    </div>
+
+    <!-- Q4 -->
+    <div class="q-card" id="qc-4">
+      <div class="q-num">4 <span class="pts">1 оноо</span></div>
+      <div class="q-text">The red car is twice ___ the black one.</div>
+      <div class="options" id="opts-4"></div>
+      <div class="q-feedback" id="fb-4"></div>
+    </div>
+
+    <!-- Q5 -->
+    <div class="q-card" id="qc-5">
+      <div class="q-num">5 <span class="pts">1 оноо</span></div>
+      <div class="q-text">The nurse brought her round ___ after the surgery.</div>
+      <div class="options" id="opts-5"></div>
+      <div class="q-feedback" id="fb-5"></div>
+    </div>
+
+    <!-- Q6 -->
+    <div class="q-card" id="qc-6">
+      <div class="q-num">6 <span class="pts">1 оноо</span></div>
+      <div class="q-text">The women ___ car is parked behind the house is a doctor.</div>
+      <div class="options" id="opts-6"></div>
+      <div class="q-feedback" id="fb-6"></div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">B. Зөв цагийн хэлбэрийг сонгоно уу (6×2=12 оноо)</div>
+
+    <!-- Q7 -->
+    <div class="q-card" id="qc-7">
+      <div class="q-num">7 <span class="pts">2 оноо</span></div>
+      <div class="q-text">My parents ___ a wedding anniversary next month.</div>
+      <div class="options" id="opts-7"></div>
+      <div class="q-feedback" id="fb-7"></div>
+    </div>
+
+    <!-- Q8 -->
+    <div class="q-card" id="qc-8">
+      <div class="q-num">8 <span class="pts">2 оноо</span></div>
+      <div class="q-text">James ___ up early in the morning then he ___ coffee every day.</div>
+      <div class="options" id="opts-8"></div>
+      <div class="q-feedback" id="fb-8"></div>
+    </div>
+
+    <!-- Q9 -->
+    <div class="q-card" id="qc-9">
+      <div class="q-num">9 <span class="pts">2 оноо</span></div>
+      <div class="q-text">My friend is 20 now but she ___ many certificates of the tournaments.</div>
+      <div class="options" id="opts-9"></div>
+      <div class="q-feedback" id="fb-9"></div>
+    </div>
+
+    <!-- Q10 -->
+    <div class="q-card" id="qc-10">
+      <div class="q-num">10 <span class="pts">2 оноо</span></div>
+      <div class="q-text">He ___ a lot of responsibilities in his job as a teacher for 10 years.</div>
+      <div class="options" id="opts-10"></div>
+      <div class="q-feedback" id="fb-10"></div>
+    </div>
+
+    <!-- Q11 -->
+    <div class="q-card" id="qc-11">
+      <div class="q-num">11 <span class="pts">2 оноо</span></div>
+      <div class="q-text">They ___ to widen the main road into the city center last week.</div>
+      <div class="options" id="opts-11"></div>
+      <div class="q-feedback" id="fb-11"></div>
+    </div>
+
+    <!-- Q12 -->
+    <div class="q-card" id="qc-12">
+      <div class="q-num">12 <span class="pts">2 оноо</span></div>
+      <div class="q-text">Mary ___ badly treated now she is very polite.</div>
+      <div class="options" id="opts-12"></div>
+      <div class="q-feedback" id="fb-12"></div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">C. Зөв хариултыг сонгоно уу (4×2=8 оноо)</div>
+
+    <!-- Q13 -->
+    <div class="q-card" id="qc-13">
+      <div class="q-num">13 <span class="pts">2 оноо</span></div>
+      <div class="q-text">My baby ___ by a loud noise in the room last night.</div>
+      <div class="options" id="opts-13"></div>
+      <div class="q-feedback" id="fb-13"></div>
+    </div>
+
+    <!-- Q14 -->
+    <div class="q-card" id="qc-14">
+      <div class="q-num">14 <span class="pts">2 оноо</span></div>
+      <div class="q-text">The film's special effects ___ to be believed.</div>
+      <div class="options" id="opts-14"></div>
+      <div class="q-feedback" id="fb-14"></div>
+    </div>
+
+    <!-- Q15 -->
+    <div class="q-card" id="qc-15">
+      <div class="q-num">15 <span class="pts">2 оноо</span></div>
+      <div class="q-text">He said "I am busy now." He said that ___.</div>
+      <div class="options" id="opts-15"></div>
+      <div class="q-feedback" id="fb-15"></div>
+    </div>
+
+    <!-- Q16 -->
+    <div class="q-card" id="qc-16">
+      <div class="q-num">16 <span class="pts">2 оноо</span></div>
+      <div class="q-text">If he hadn't become a sprinter, he ___ to have been a fast bowler.</div>
+      <div class="options" id="opts-16"></div>
+      <div class="q-feedback" id="fb-16"></div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">D. Алдаатай хэсгийг олоорой (3×2=6 оноо)</div>
+
+    <!-- Q17 -->
+    <div class="q-card" id="qc-17">
+      <div class="q-num">17 <span class="pts">2 оноо</span></div>
+      <div class="q-text">Depression <u>in</u> caused <u>much</u> reasons and what <u>worries</u> us is the children <u>get</u> depressed easily.</div>
+      <div class="options" id="opts-17"></div>
+      <div class="q-feedback" id="fb-17"></div>
+    </div>
+
+    <!-- Q18 -->
+    <div class="q-card" id="qc-18">
+      <div class="q-num">18 <span class="pts">2 оноо</span></div>
+      <div class="q-text">If you <u>had planted</u> trees and flowers to make your nature <u>more colorful</u> place, you <u>can</u> be a good person.</div>
+      <div class="options" id="opts-18"></div>
+      <div class="q-feedback" id="fb-18"></div>
+    </div>
+
+    <!-- Q19 -->
+    <div class="q-card" id="qc-19">
+      <div class="q-num">19 <span class="pts">2 оноо</span></div>
+      <div class="q-text">The decision made by a jury about whether <u>a people</u> is innocent or guilty of a crime is called <u>a verdict</u>.</div>
+      <div class="options" id="opts-19"></div>
+      <div class="q-feedback" id="fb-19"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-outline" onclick="showSection(1)">Дараагийн хэсэг →</button>
+  </div>
+</div>
+
+<!-- ══════════════════ SECTION 2: VOCABULARY ══════════════════ -->
+<div class="section-panel" id="sec-1">
+  <div class="section-header">
+    <h2>Section 2 — Vocabulary</h2>
+    <p>Үгсийн санг шалгах хэсэг.</p>
+  </div>
+
+  <div class="accordion" id="acc-vocab">
+    <div class="accordion-header" onclick="toggleAcc('acc-vocab')">
+      <div class="accordion-title">
+        <span class="acc-icon">📚</span>
+        Үгсийн сангийн дүрэм — задгай харах
+      </div>
+      <div class="accordion-arrow">▼</div>
+    </div>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+        <p><strong>Байгалийн гамшиг:</strong> hurricane (хар салхи), flood (үер), snowstorm (цасан шуурга), earthquake (газар хөдлөлт), forest fire (ойн түймэр).</p>
+        <p><strong>Телевизийн нэвтрүүлэг:</strong> documentary (баримтат), quiz show (викторин), chat show (ярилцлага), soap opera (сериал), television commercials (сурталчилгаа).</p>
+        <p><strong>Гэмт хэрэг:</strong> burglar (орон гэрт нэвтрэх), shoplifter (дэлгүүрт хулгай), thief (хулгайч), robbery (дээрэм/хулгай), mugger (гудамжны дээрэмчин).</p>
+        <p><strong>Phrasal verbs:</strong><br>
+        • break <em>down</em> = эвдрэх<br>
+        • take <em>off</em> = онгоц хөөрөх / хувцас тайлах<br>
+        • put <em>on</em> = хувцас өмсөх<br>
+        • come <em>into</em> money = мөнгө өвлөх</p>
+        <p><strong>Мэдээллийн технологи:</strong> spreadsheet (хүснэгт), hard disk (хатуу диск), modem (модем), disk drive (диск уншигч), word processor (текст засварлагч).</p>
+        <p><strong>Idioms:</strong> «in seventh heaven» = маш их баяртай байх (7-р тэнгэрт байх).</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">A. Хоосон зайг нөхнө үү (5×1=5 оноо)</div>
+
+    <div class="q-card" id="qc-20">
+      <div class="q-num">20 <span class="pts">1 оноо</span></div>
+      <div class="q-text">The town was severely damaged by ___ after the heavy rain.</div>
+      <div class="options" id="opts-20"></div>
+      <div class="q-feedback" id="fb-20"></div>
+    </div>
+
+    <div class="q-card" id="qc-21">
+      <div class="q-num">21 <span class="pts">1 оноо</span></div>
+      <div class="q-text">I quite like the ___ — there are many interesting adverts.</div>
+      <div class="options" id="opts-21"></div>
+      <div class="q-feedback" id="fb-21"></div>
+    </div>
+
+    <div class="q-card" id="qc-22">
+      <div class="q-num">22 <span class="pts">1 оноо</span></div>
+      <div class="q-text">There are lot of ___ in this part of town, so always close the windows and lock the door.</div>
+      <div class="options" id="opts-22"></div>
+      <div class="q-feedback" id="fb-22"></div>
+    </div>
+
+    <div class="q-card" id="qc-23">
+      <div class="q-num">23 <span class="pts">1 оноо</span></div>
+      <div class="q-text">The young people like to read ___ with interesting words and pictures about a new product.</div>
+      <div class="options" id="opts-23"></div>
+      <div class="q-feedback" id="fb-23"></div>
+    </div>
+
+    <div class="q-card" id="qc-24">
+      <div class="q-num">24 <span class="pts">1 оноо</span></div>
+      <div class="q-text">A ___ is a large store that sells different things.</div>
+      <div class="options" id="opts-24"></div>
+      <div class="q-feedback" id="fb-24"></div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">B. Phrasal verb — particle нөхнө үү (4×2=8 оноо)</div>
+
+    <div class="q-card" id="qc-25">
+      <div class="q-num">25 <span class="pts">2 оноо</span></div>
+      <div class="q-text">The truck broke ___ on the motorway and caused a major traffic jam.</div>
+      <div class="options" id="opts-25"></div>
+      <div class="q-feedback" id="fb-25"></div>
+    </div>
+
+    <div class="q-card" id="qc-26">
+      <div class="q-num">26 <span class="pts">2 оноо</span></div>
+      <div class="q-text">You should check in two hours before your flight is scheduled to take ___.</div>
+      <div class="options" id="opts-26"></div>
+      <div class="q-feedback" id="fb-26"></div>
+    </div>
+
+    <div class="q-card" id="qc-27">
+      <div class="q-num">27 <span class="pts">2 оноо</span></div>
+      <div class="q-text">She didn't put ___ her jacket as it wasn't cold outside.</div>
+      <div class="options" id="opts-27"></div>
+      <div class="q-feedback" id="fb-27"></div>
+    </div>
+
+    <div class="q-card" id="qc-28">
+      <div class="q-num">28 <span class="pts">2 оноо</span></div>
+      <div class="q-text">She came ___ a huge amount of money when her cousin died.</div>
+      <div class="options" id="opts-28"></div>
+      <div class="q-feedback" id="fb-28"></div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">C. Тодорхойлолтод тохирох үгийг сонгоно уу (3×2=6 оноо)</div>
+
+    <div class="q-card" id="qc-29">
+      <div class="q-num">29 <span class="pts">2 оноо</span></div>
+      <div class="q-text">He reports on events in other countries.</div>
+      <div class="options" id="opts-29"></div>
+      <div class="q-feedback" id="fb-29"></div>
+    </div>
+
+    <div class="q-card" id="qc-30">
+      <div class="q-num">30 <span class="pts">2 оноо</span></div>
+      <div class="q-text">An apparatus that allows information to be read from a disk or stored.</div>
+      <div class="options" id="opts-30"></div>
+      <div class="q-feedback" id="fb-30"></div>
+    </div>
+
+    <div class="q-card" id="qc-31">
+      <div class="q-num">31 <span class="pts">2 оноо</span></div>
+      <div class="q-text">Someone who puts special paint and color on the faces of people appearing on TV.</div>
+      <div class="options" id="opts-31"></div>
+      <div class="q-feedback" id="fb-31"></div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">D. Idiom-ын утгыг олоорой (1×1=1 оноо)</div>
+
+    <div class="q-card" id="qc-32">
+      <div class="q-num">32 <span class="pts">1 оноо</span></div>
+      <div class="q-text">Since the young women won the Olympics they have been <em>in seventh heaven</em>. Their long training wish was fulfilled.</div>
+      <div class="options" id="opts-32"></div>
+      <div class="q-feedback" id="fb-32"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-outline" onclick="showSection(0)">← Өмнөх</button>
+    <button class="btn btn-outline" onclick="showSection(2)">Дараагийн →</button>
+  </div>
+</div>
+
+<!-- ══════════════════ SECTION 3: COMMUNICATION ══════════════════ -->
+<div class="section-panel" id="sec-2">
+  <div class="section-header">
+    <h2>Section 3 — Communication</h2>
+    <p>Харилцааны хэсэг.</p>
+  </div>
+
+  <div class="accordion" id="acc-comm">
+    <div class="accordion-header" onclick="toggleAcc('acc-comm')">
+      <div class="accordion-title">
+        <span class="acc-icon">💬</span>
+        Харилцааны хэллэгийн дүрэм — задгай харах
+      </div>
+      <div class="accordion-arrow">▼</div>
+    </div>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+        <p><strong>Санал болгох (Offering/Suggesting):</strong><br>
+        • «Do you fancy + V-ing?» = ... хийх дуртай юу?<br>
+        • Зөвшөөрөх: «I'd love to», «Sure!», «That sounds great»<br>
+        • Татгалзах: «I'd rather...», «I'm afraid I can't»</p>
+        <p><strong>Мэдэхгүй байгаагаа илэрхийлэх:</strong><br>
+        • «I haven't a clue» = огт мэдэхгүй<br>
+        • «I have no idea» = мэдэхгүй байна<br>
+        • «I'm not sure» = тодорхойгүй байна</p>
+        <p><strong>Тусламж эрэх / санал болгох:</strong><br>
+        • «How can I help you?» = яаж тусалж болох вэ?<br>
+        • «Can I help you?» / «What can I do for you?»</p>
+        <p><strong>Хэмжээ / тоо хэмжээний хариулт:</strong><br>
+        Хэмжээний асуултад тодорхой хэмжигдэхүүнээр хариулна: «One packet», «Two kilos», «A little», гэх мэт.</p>
+        <p><strong>Контекстийн дагуу хариулт:</strong> Яриан дахь асуулт ба хариулт логик холбоотой байх ёстой. Буруу сонголтуудыг арилгах арга хэрэглэ.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">A. Яриаг дуусгах зөв хариултыг сонгоно уу (4×2=8 оноо)</div>
+
+    <div class="q-card" id="qc-33">
+      <div class="q-num">33 <span class="pts">2 оноо</span></div>
+      <div class="q-text"><strong>Ken:</strong> Do you fancy eating some pieces of pizza?<br><strong>Bob:</strong> ___</div>
+      <div class="options" id="opts-33"></div>
+      <div class="q-feedback" id="fb-33"></div>
+    </div>
+
+    <div class="q-card" id="qc-34">
+      <div class="q-num">34 <span class="pts">2 оноо</span></div>
+      <div class="q-text"><strong>Ken:</strong> Do you know what the capital of Zambia is?<br><strong>Bob:</strong> ___</div>
+      <div class="options" id="opts-34"></div>
+      <div class="q-feedback" id="fb-34"></div>
+    </div>
+
+    <div class="q-card" id="qc-35">
+      <div class="q-num">35 <span class="pts">2 оноо</span></div>
+      <div class="q-text"><strong>Ken:</strong> How much Spaghetti do we need?<br><strong>Bob:</strong> ___</div>
+      <div class="options" id="opts-35"></div>
+      <div class="q-feedback" id="fb-35"></div>
+    </div>
+
+    <div class="q-card" id="qc-36">
+      <div class="q-num">36 <span class="pts">2 оноо</span></div>
+      <div class="q-text">Someone asked ___ and you said "I've got a problem with my computer."</div>
+      <div class="options" id="opts-36"></div>
+      <div class="q-feedback" id="fb-36"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-outline" onclick="showSection(1)">← Өмнөх</button>
+    <button class="btn btn-outline" onclick="showSection(3)">Дараагийн →</button>
+  </div>
+</div>
+
+<!-- ══════════════════ SECTION 4: READING ══════════════════ -->
+<div class="section-panel" id="sec-3">
+  <div class="section-header">
+    <h2>Section 4 — Reading</h2>
+    <p>Уншлагын хэсэг.</p>
+  </div>
+
+  <div class="accordion" id="acc-read">
+    <div class="accordion-header" onclick="toggleAcc('acc-read')">
+      <div class="accordion-title">
+        <span class="acc-icon">🔍</span>
+        Уншлагын стратеги — задгай харах
+      </div>
+      <div class="accordion-arrow">▼</div>
+    </div>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+        <p><strong>Үндсэн санаа олох (Main idea):</strong> Өгүүлбэр эсвэл параграфийн хамгийн гол утгыг тодорхойл. Тусгай нэр, нэр томьёонд анхаар.</p>
+        <p><strong>Загвар/Маягт уншлага (Form reading):</strong> Огноо, хугацаа, нөхцөлийн утгыг зөв ойлго. «Date Issued» ≠ «Period of Validity».</p>
+        <p><strong>Зар уншлага (Advertisement):</strong><br>
+        • Хугацаа, туршлага: «for the last X years»<br>
+        • Амлалт, баталгаа: «we promise to», «money back guarantee»<br>
+        • Хөнгөлөлт, санал: «50% discount», «free pick-up»<br>
+        • Үйлчилгээний давтамж: «weekly», «biweekly»</p>
+        <p><strong>Буруу сонголтыг арилгах:</strong> Текстэд шууд дурдаагүй мэдээллийг агуулсан сонголтыг арилга.</p>
+        <p><strong>Синоним / Перифраз:</strong> Текстийн үг асуултад өөр үгээр дахин илэрхийлэгдсэн байдаг.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">A. Жижиг параграфийн асуултууд (4×2=8 оноо)</div>
+
+    <div class="q-card" id="qc-37">
+      <div class="q-num">37 <span class="pts">2 оноо</span></div>
+      <div class="q-passage">English has taken many words from many other languages too.</div>
+      <div class="q-text">What is the main idea of the sentence?</div>
+      <div class="options" id="opts-37"></div>
+      <div class="q-feedback" id="fb-37"></div>
+    </div>
+
+    <div class="q-card" id="qc-38">
+      <div class="q-num">38 <span class="pts">2 оноо</span></div>
+      <div class="q-passage">If someone who is thin can be described as slim or skinny. If someone has a nice figure they have an attractive shape.</div>
+      <div class="q-text">What is informed in the sentence?</div>
+      <div class="options" id="opts-38"></div>
+      <div class="q-feedback" id="fb-38"></div>
+    </div>
+
+    <div class="q-card" id="qc-39">
+      <div class="q-num">39 <span class="pts">2 оноо</span></div>
+      <div class="q-passage">This was our priority from the start. We didn't really do any proper market research, and we weren't sure if such machines would sell, especially during a recession.</div>
+      <div class="q-text">What is it about?</div>
+      <div class="options" id="opts-39"></div>
+      <div class="q-feedback" id="fb-39"></div>
+    </div>
+
+    <div class="q-card" id="qc-40">
+      <div class="q-num">40 <span class="pts">2 оноо</span></div>
+      <div class="q-passage">Artificial hips and knees are common, and are highly efficient. People who have lost an arm or a leg can have a prosthetic leg or a modern robotic arm and hand, which they can use to pick things up like a natural hand.</div>
+      <div class="q-text">What is it about?</div>
+      <div class="options" id="opts-40"></div>
+      <div class="q-feedback" id="fb-40"></div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">B. Загварын асуулт — Загасчлах зөвшөөрөл (2×2=4 оноо)</div>
+
+    <div class="q-card" id="qc-41">
+      <div class="q-num">41 <span class="pts">2 оноо</span></div>
+      <div class="q-passage" style="font-style:normal">
+        <strong>Amateur Fishing Permit</strong><br>
+        Name: David James | Age: 65<br>
+        Period of Validity: February 15 – February 25 | Date Issued: February 2<br>
+        This document entitles the holder to fish in all areas open to amateur fishing in the Manawatu District for 5 days.
+      </div>
+      <div class="q-text">What is indicated about this permit?</div>
+      <div class="options" id="opts-41"></div>
+      <div class="q-feedback" id="fb-41"></div>
+    </div>
+
+    <div class="q-card" id="qc-42">
+      <div class="q-num">42 <span class="pts">2 оноо</span></div>
+      <div class="q-text">What must permit holders produce on demand?</div>
+      <div class="options" id="opts-42"></div>
+      <div class="q-feedback" id="fb-42"></div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">C. Зар — AAA Car Groomers (4×2=8 оноо)</div>
+
+    <!-- Shared full passage toggle for Q43-46 -->
+    <div style="margin-bottom:20px;">
+      <button class="passage-toggle-btn" id="aaa-toggle" onclick="togglePassage('aaa-full','aaa-toggle')">
+        📄 Зарын бүрэн текст харах <span class="arr">▼</span>
+      </button>
+      <div class="passage-full" id="aaa-full">
+        <div class="q-passage" style="font-style:normal; margin-bottom:0;">
+          <strong>AAA Car Groomers</strong><br>
+          215 Heads Road, Malacu, Acuna · <span style="color:var(--accent)">www.amagroomers.com</span><br><br>
+          Imagine the pleasure of driving around town in a clean, polished car after a busy day at work or on a weekend with the family. Whether you have a coupe or an SUV, AAA Car Groomers can tidy it up for you. Spend your time doing the things that are important and let us worry about taking care of your vehicle.<br><br>
+          AAA Car Groomers have been serving the Malaku area for the last <strong>twelve years</strong>, and are well known for our efficiency, customer service and speed. We offer <strong>weekly and biweekly</strong> cleaning, vacuuming, and polishing service and will also check your tire pressure and water and oil levels. We only use <strong>environmentally friendly products</strong> and offer a <strong>money back guarantee</strong> on all services. We also offer a <strong>free pick-up service</strong> so you don't have to take time away from work or family.<br><br>
+          Visit our website and check out our competitive prices. <em>If you can find the same service for a cheaper price, we promise to beat it!</em><br><br>
+          As part of this month's special offer we will give you a <strong>50 percent discount</strong> on our biweekly car grooming services.<br><br>
+          📞 Call us now on <strong>444-6586</strong> and make an appointment!
+        </div>
+      </div>
+    </div>
+
+    <div class="q-card" id="qc-43">
+      <div class="q-num">43 <span class="pts">2 оноо</span></div>
+      <div class="q-text">How long has AAA Car Groomers been in business?</div>
+      <div class="options" id="opts-43"></div>
+      <div class="q-feedback" id="fb-43"></div>
+    </div>
+
+    <div class="q-card" id="qc-44">
+      <div class="q-num">44 <span class="pts">2 оноо</span></div>
+      <div class="q-text">What is suggested about AAA Car Groomers?</div>
+      <div class="options" id="opts-44"></div>
+      <div class="q-feedback" id="fb-44"></div>
+    </div>
+
+    <div class="q-card" id="qc-45">
+      <div class="q-num">45 <span class="pts">2 оноо</span></div>
+      <div class="q-text">What type of assurance does the company make?</div>
+      <div class="options" id="opts-45"></div>
+      <div class="q-feedback" id="fb-45"></div>
+    </div>
+
+    <div class="q-card" id="qc-46">
+      <div class="q-num">46 <span class="pts">2 оноо</span></div>
+      <div class="q-text">What will be given to customers who have their car cleaned every two weeks?</div>
+      <div class="options" id="opts-46"></div>
+      <div class="q-feedback" id="fb-46"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-outline" onclick="showSection(2)">← Өмнөх</button>
+    <button class="btn btn-primary" onclick="showSection(4)">📊 Дүн харах</button>
+  </div>
+</div>
+
+<!-- ══════════════════ SECTION 5: RESULTS ══════════════════ -->
+<div class="section-panel" id="sec-4">
+  <div class="result-screen show">
+    <div class="result-grade" id="res-pct">—%</div>
+    <div class="result-label">Нийт оноо: <span id="res-score">0</span> / <span id="res-total">0</span></div>
+    <div id="res-tier"></div>
+
+    <div class="result-stats">
+      <div class="result-stat">
+        <div class="n c" id="res-correct">0</div>
+        <div class="t">Зөв хариулт</div>
+      </div>
+      <div class="result-stat">
+        <div class="n w" id="res-wrong">0</div>
+        <div class="t">Буруу хариулт</div>
+      </div>
+      <div class="result-stat">
+        <div class="n" id="res-unanswered" style="color:var(--muted)">0</div>
+        <div class="t">Хариулаагүй</div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:32px">
+      <button class="btn btn-primary" onclick="toggleAnswerKey()">📋 Хариултын түлхүүр</button>
+      <button class="btn btn-danger" onclick="resetExam()">🔄 Дахин эхлэх</button>
+    </div>
+
+    <div class="answer-key" id="answerKeyDiv">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;">
+        <h3 style="font-family:'Playfair Display',serif;font-size:1.2rem;margin-bottom:16px;color:var(--accent)">Хариултын Түлхүүр — Variation A</h3>
+        <table class="ak-table" id="akTable"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ PART II · 2.1 PERSONALITY ══════════════════ -->
+<div class="section-panel" id="sec-5">
+  <div class="section-header">
+    <h2>Part II · 2.1 — Зан чанарын тест</h2>
+    <p>Зан чанарыг тодорхойлох үгсийг зөв тааруулна уу. (5×1=5 оноо)</p>
+  </div>
+
+  <div class="accordion" id="acc-p1">
+    <div class="accordion-header" onclick="toggleAcc('acc-p1')">
+      <div class="accordion-title"><span class="acc-icon">📖</span>Зан чанарын үгс — задгай харах</div>
+      <div class="accordion-arrow">▼</div>
+    </div>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+        <p><strong>1. Inquisitive</strong> — сониуч, асуудаг (always looking, always curious)</p>
+        <p><strong>2. Pessimistic</strong> — гутранги, муу зүйл болно гэж боддог</p>
+        <p><strong>3. Reliable</strong> — найдвартай, цагтаа ирдэг, амлалтаа биелүүлдэг</p>
+        <p><strong>4. Extravagant</strong> — өгөөмөр, хэт их зарцуулдаг (буys friends presents for no reason)</p>
+        <p><strong>5. Argumentative</strong> — маргаанч, бусадтай санал нийлдэггүй</p>
+        <p style="margin-top:10px;color:var(--muted);font-size:0.82rem">Зөвлөгөө: Асуултын утгыг дүрслэлтэй харьцуулж тааруул.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">Асуулт бүрт тохирох зан чанарын үгийг тааруулна уу</div>
+
+    <div class="q-card" id="qc-p1a">
+      <div class="q-num">a <span class="pts">1 оноо</span></div>
+      <div class="q-text">Do you arrive at 8 am if you arrange to meet at 8 am?</div>
+      <div class="options" id="opts-p1a"></div>
+      <div class="q-feedback" id="fb-p1a"></div>
+    </div>
+
+    <div class="q-card" id="qc-p1b">
+      <div class="q-num">b <span class="pts">1 оноо</span></div>
+      <div class="q-text">Do you always look out of the window if you hear a car draw up?</div>
+      <div class="options" id="opts-p1b"></div>
+      <div class="q-feedback" id="fb-p1b"></div>
+    </div>
+
+    <div class="q-card" id="qc-p1c">
+      <div class="q-num">c <span class="pts">1 оноо</span></div>
+      <div class="q-text">Do you often buy friends presents for no particular reason?</div>
+      <div class="options" id="opts-p1c"></div>
+      <div class="q-feedback" id="fb-p1c"></div>
+    </div>
+
+    <div class="q-card" id="qc-p1d">
+      <div class="q-num">d <span class="pts">1 оноо</span></div>
+      <div class="q-text">Do you frequently disagree with what other people say?</div>
+      <div class="options" id="opts-p1d"></div>
+      <div class="q-feedback" id="fb-p1d"></div>
+    </div>
+
+    <div class="q-card" id="qc-p1e">
+      <div class="q-num">e <span class="pts">1 оноо</span></div>
+      <div class="q-text">Do you think the worst will happen when you have a problem?</div>
+      <div class="options" id="opts-p1e"></div>
+      <div class="q-feedback" id="fb-p1e"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-outline" onclick="showSection(6)">Дараагийн → 2.2</button>
+  </div>
+</div>
+
+<!-- ══════════════════ PART II · 2.2 QUANTITY ══════════════════ -->
+<div class="section-panel" id="sec-6">
+  <div class="section-header">
+    <h2>Part II · 2.2 — Тоо хэмжээ</h2>
+    <p>Хоосон зайг зөв тоо хэмжээний үгээр нөхнө үү. (5×1=5 оноо)</p>
+  </div>
+
+  <div class="accordion" id="acc-p2">
+    <div class="accordion-header" onclick="toggleAcc('acc-p2')">
+      <div class="accordion-title"><span class="acc-icon">📖</span>Тоо хэмжээний нэр томьёо — задгай харах</div>
+      <div class="accordion-arrow">▼</div>
+    </div>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+        <p><strong>an ear of corn</strong> — эрдэнэ шишийн нэг бадам/толгой</p>
+        <p><strong>a dozen</strong> — арван хоёр ширхэг (eggs, items)</p>
+        <p><strong>a loaf of bread</strong> — нэг тал талх</p>
+        <p><strong>a box of</strong> — хайрцаг (corn flakes, chocolates)</p>
+        <p><strong>a cup of tea/coffee</strong> — нэг аяга цай/кофе</p>
+        <p style="margin-top:10px;color:var(--muted);font-size:0.82rem">Зөвлөгөө: Сонгосон хоол хүнсний нэрсийг «of» холбосон тоо хэмжээний нэрстэй тааруул.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">Тохирох тоо хэмжээний үгийг сонгоно уу</div>
+
+    <div class="q-card" id="qc-p2a">
+      <div class="q-num">A <span class="pts">1 оноо</span></div>
+      <div class="q-text">I'll buy ___ of corn flakes.</div>
+      <div class="options" id="opts-p2a"></div>
+      <div class="q-feedback" id="fb-p2a"></div>
+    </div>
+
+    <div class="q-card" id="qc-p2b">
+      <div class="q-num">B <span class="pts">1 оноо</span></div>
+      <div class="q-text">Do we need ___ of bread?</div>
+      <div class="options" id="opts-p2b"></div>
+      <div class="q-feedback" id="fb-p2b"></div>
+    </div>
+
+    <div class="q-card" id="qc-p2c">
+      <div class="q-num">C <span class="pts">1 оноо</span></div>
+      <div class="q-text">Can I have ___ of corn?</div>
+      <div class="options" id="opts-p2c"></div>
+      <div class="q-feedback" id="fb-p2c"></div>
+    </div>
+
+    <div class="q-card" id="qc-p2d">
+      <div class="q-num">D <span class="pts">1 оноо</span></div>
+      <div class="q-text">Please, get ___ of eggs.</div>
+      <div class="options" id="opts-p2d"></div>
+      <div class="q-feedback" id="fb-p2d"></div>
+    </div>
+
+    <div class="q-card" id="qc-p2e">
+      <div class="q-num">E <span class="pts">1 оноо</span></div>
+      <div class="q-text">Would you like ___ of tea?</div>
+      <div class="options" id="opts-p2e"></div>
+      <div class="q-feedback" id="fb-p2e"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-outline" onclick="showSection(5)">← 2.1</button>
+    <button class="btn btn-outline" onclick="showSection(7)">Дараагийн → 2.3</button>
+  </div>
+</div>
+
+<!-- ══════════════════ PART II · 2.3 WORD FORMS ══════════════════ -->
+<div class="section-panel" id="sec-7">
+  <div class="section-header">
+    <h2>Part II · 2.3 — Үгийн хэлбэр</h2>
+    <p>Доорх текстийн хоосон зайг зөв үгийн хэлбэрээр нөхнө үү. (5×1=5 оноо)</p>
+  </div>
+
+  <div class="accordion" id="acc-p3">
+    <div class="accordion-header" onclick="toggleAcc('acc-p3')">
+      <div class="accordion-title"><span class="acc-icon">📖</span>Үгийн хэлбэрийн дүрэм — задгай харах</div>
+      <div class="accordion-arrow">▼</div>
+    </div>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+        <p><strong>Нэр үг (Noun):</strong> difficulty (бэрхшээл), knowledge (мэдлэг), commitment (үүрэг хариуцлага), finance (санхүү), repayment (эргэн төлөлт)</p>
+        <p><strong>Олон тооны нэр үг:</strong> difficulties (бэрхшээлүүд) — «many/involves» дараа олон тоо хэрэглэнэ</p>
+        <p><strong>Нэр үгийн залгавар:</strong> -ment (commitment, repayment), -ance/-ence (finance), -al (financial), -ly (financially)</p>
+        <p><strong>Тодотгол үг (Adjective):</strong> financial — санхүүгийн (support-ийн өмнө)</p>
+        <p><strong>Контекстийн шинж:</strong> «involves many» → олон тооны нэр үг; «some ... of management» → мэдлэг (knowledge); «a ... to the business» → commitment; «... support» → financial (adj); «make the ... regularly» → repayments</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">Текстийн хоосон зайг нөхнө үү</div>
+
+    <div class="q-passage" style="font-style:normal;margin-bottom:24px">
+      Running a business involves many <strong>(a)___</strong>. It's beneficial to have some <strong>(b)___</strong> of management but you could employ a manager instead. Of course, you must make a <strong>(c)___</strong> to the business and that will mean working for very long hours at the beginning. You may need to get some <strong>(d)___</strong> support to start your business and you must be able to make the <strong>(e)___</strong> regularly. It is essential to have loyal employees to work for you. Eventually, your business could be a great success.
+    </div>
+
+    <div class="q-card" id="qc-p3a">
+      <div class="q-num">a <span class="pts">1 оноо</span></div>
+      <div class="q-text">Running a business involves many <em>(a)___</em></div>
+      <div class="options" id="opts-p3a"></div>
+      <div class="q-feedback" id="fb-p3a"></div>
+    </div>
+
+    <div class="q-card" id="qc-p3b">
+      <div class="q-num">b <span class="pts">1 оноо</span></div>
+      <div class="q-text">It's beneficial to have some <em>(b)___</em> of management</div>
+      <div class="options" id="opts-p3b"></div>
+      <div class="q-feedback" id="fb-p3b"></div>
+    </div>
+
+    <div class="q-card" id="qc-p3c">
+      <div class="q-num">c <span class="pts">1 оноо</span></div>
+      <div class="q-text">You must make a <em>(c)___</em> to the business</div>
+      <div class="options" id="opts-p3c"></div>
+      <div class="q-feedback" id="fb-p3c"></div>
+    </div>
+
+    <div class="q-card" id="qc-p3d">
+      <div class="q-num">d <span class="pts">1 оноо</span></div>
+      <div class="q-text">You may need to get some <em>(d)___</em> support</div>
+      <div class="options" id="opts-p3d"></div>
+      <div class="q-feedback" id="fb-p3d"></div>
+    </div>
+
+    <div class="q-card" id="qc-p3e">
+      <div class="q-num">e <span class="pts">1 оноо</span></div>
+      <div class="q-text">You must be able to make the <em>(e)___</em> regularly</div>
+      <div class="options" id="opts-p3e"></div>
+      <div class="q-feedback" id="fb-p3e"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-outline" onclick="showSection(6)">← 2.2</button>
+    <button class="btn btn-outline" onclick="showSection(8)">Дараагийн → 2.4</button>
+  </div>
+</div>
+
+<!-- ══════════════════ PART II · 2.4 SYNONYM ══════════════════ -->
+<div class="section-panel" id="sec-8">
+  <div class="section-header">
+    <h2>Part II · 2.4 — Синоним үгс</h2>
+    <p>Доорх текстийн тодруулсан үгсэд тохирох синонимийг олно уу. Нэг нэмэлт сонголт байна. (5×1=5 оноо)</p>
+  </div>
+
+  <div class="accordion" id="acc-p4">
+    <div class="accordion-header" onclick="toggleAcc('acc-p4')">
+      <div class="accordion-title"><span class="acc-icon">📖</span>Романтик харилцааны үгс — задгай харах</div>
+      <div class="accordion-arrow">▼</div>
+    </div>
+    <div class="accordion-body">
+      <div class="accordion-inner">
+        <p><strong>1. important romantic relationship</strong> = serious relationship (真剣な) → <em>serious</em></p>
+        <p><strong>2. a planned romantic meeting</strong> = date (гар урьсан уулзалт)</p>
+        <p><strong>3. had a romantic relationship with</strong> = went out with (хамт явах)</p>
+        <p><strong>4. formally agreed to marry</strong> = got engaged (сүйт болох)</p>
+        <p><strong>5. became friends with</strong> = got to know (танилцах)</p>
+        <p><strong>6. the relationship ended</strong> = broke up (салах) ← <em>нэмэлт/extra</em></p>
+        <p style="margin-top:10px;color:var(--muted);font-size:0.82rem">Нэмэлт сонголт: «broke up» (6) = харилцаа дуусгавар болох — текстэд байгаа боловч жагсаалтад давхцалгүй утгатай.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="q-group">
+    <div class="q-group-label">Тодруулсан үгийн синонимийг сонгоно уу</div>
+
+    <div class="q-passage" style="font-style:normal;margin-bottom:24px">
+      I had my first <strong><u>(a) date</u></strong> when I was 16, and it was terrible. I took a girl to the cinema but she didn't like the film and looked bored all evening. It was a bad start. Then, when I was 17, I <strong><u>(b) went out with</u></strong> a girl for three months, but we <strong><u>(c) broke up</u></strong> when she met a boy who was two years older than me, and had a cat. My first <strong><u>(d) serious relationship</u></strong> was when I went to university. I <strong><u>(e) got to know</u></strong> Melanie because we were on the same course. At first we were just friends, then we started going out with each other, and after a few months we realized we were in love. We got engaged a couple of years after we left university and then...
+    </div>
+
+    <div class="q-card" id="qc-p4a">
+      <div class="q-num">a <span class="pts">1 оноо</span></div>
+      <div class="q-text"><strong>date</strong> — синонимийг сонгоно уу</div>
+      <div class="options" id="opts-p4a"></div>
+      <div class="q-feedback" id="fb-p4a"></div>
+    </div>
+
+    <div class="q-card" id="qc-p4b">
+      <div class="q-num">b <span class="pts">1 оноо</span></div>
+      <div class="q-text"><strong>went out with</strong> — синонимийг сонгоно уу</div>
+      <div class="options" id="opts-p4b"></div>
+      <div class="q-feedback" id="fb-p4b"></div>
+    </div>
+
+    <div class="q-card" id="qc-p4c">
+      <div class="q-num">c <span class="pts">1 оноо</span></div>
+      <div class="q-text"><strong>broke up</strong> — синонимийг сонгоно уу</div>
+      <div class="options" id="opts-p4c"></div>
+      <div class="q-feedback" id="fb-p4c"></div>
+    </div>
+
+    <div class="q-card" id="qc-p4d">
+      <div class="q-num">d <span class="pts">1 оноо</span></div>
+      <div class="q-text"><strong>serious relationship</strong> — синонимийг сонгоно уу</div>
+      <div class="options" id="opts-p4d"></div>
+      <div class="q-feedback" id="fb-p4d"></div>
+    </div>
+
+    <div class="q-card" id="qc-p4e">
+      <div class="q-num">e <span class="pts">1 оноо</span></div>
+      <div class="q-text"><strong>got to know</strong> — синонимийг сонгоно уу</div>
+      <div class="options" id="opts-p4e"></div>
+      <div class="q-feedback" id="fb-p4e"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-outline" onclick="showSection(7)">← 2.3</button>
+    <button class="btn btn-primary" onclick="showSection(4)">📊 Дүн харах</button>
+  </div>
+</div>
+</main>
+
+<script>
+// ═══════════════ DATA ═══════════════
+const questions = [
+  // Q1
+  { id:1, opts:['a','an','—','the','any'], answer:'a',
+    explanation:'«Competition» нь тоологддог нэр үг бөгөөд гийгүүлэгчээр эхэлдэг тул тодорхойгүй артикл «a» хэрэглэнэ. «an» нь эгшгээр эхэлдэг үгийн өмнө тавигдана.' },
+  // Q2
+  { id:2, opts:['the most jealous','jealous','more jealous','most jealous','jealously'], answer:'more jealous',
+    explanation:'Хоёр хүнийг харьцуулж байгаа тул харьцуулах зэрэг (comparative) хэрэглэнэ: more jealous. «than» гэсэн үг байгаа нь харьцуулах зэрэг шаарддаг.' },
+  // Q3
+  { id:3, opts:['a','an','the','—','some'], answer:'a',
+    explanation:'«Dressing table» нь тоологддог нэр үг, анх дурдагдаж байгаа тул тодорхойгүй артикл «a» тавина. «d» гийгүүлэгчээр эхэлдэг тул «a» (an биш).' },
+  // Q4
+  { id:4, opts:['expensive','as expensive','more expensive','most expensive','as expensive as'], answer:'as expensive as',
+    explanation:'«Twice as ... as» бүтэц: «X is twice as expensive as Y» — ижил зэргийн харьцуулалтад «as ... as» хэрэглэнэ, «twice» нь хэдэн дахин болохыг илэрхийлнэ.' },
+  // Q5
+  { id:5, opts:['more gently','gently','gentler','gentle','more gentle'], answer:'more gently',
+    explanation:'«Brought round» үйл үгийг өөрчилж буй тул дайвар үг (adverb) хэрэглэнэ. «Gently» нь зөв дайвар үг боловч «more gently» нь харьцуулах утга агуулсан зөв хариулт.' },
+  // Q6
+  { id:6, opts:['that','who','which','whose','whom'], answer:'whose',
+    explanation:'«Car» нь «women»-д харьяалагдаж байгаа тул эзэмшлийн холбоосон үг «whose» хэрэглэнэ. Whose = of whom/which.' },
+  // Q7
+  { id:7, opts:['had','have','been having','has','having'], answer:'have',
+    explanation:'«My parents» нь олон тооны субъект тул «have» хэрэглэнэ. «Next month» гэдэг нь ирээдүйн утга агуулж байна — «are having» нь ч зөв боловч сонголтуудаас «have» хамгийн тохиромжтой.' },
+  // Q8
+  { id:8, opts:['wakes/drank','wake/drink','wakes/drinks','wake/drinks','woke/drank'], answer:'wakes/drinks',
+    explanation:'«James» нь нэгдүгээр биеийн нэр тул Present Simple-д «-s» залгавар авна: wakes, drinks. «Every day» гэдэг нь давтагдах үйлдэл буюу Present Simple-ийн шинж.' },
+  // Q9
+  { id:9, opts:['had had','has been','have has','has had','has having'], answer:'has had',
+    explanation:'«My friend is 20 now» — одоог хүртэлх туршлагыг илэрхийлж байна. Present Perfect «has had» хэрэглэнэ. «She» нэг тооны субъект тул «has».' },
+  // Q10
+  { id:10, opts:['has been taking','have been taking','been taking','takes','is taking'], answer:'has been taking',
+    explanation:'«For 10 years» гэдэг нь өнгөрсөн хугацаанаас одоог хүртэл үргэлжилж буй үйлдлийг илэрхийлнэ → Present Perfect Continuous: «has been taking». «He» нэг тооны субъект.' },
+  // Q11
+  { id:11, opts:['decide','decides','deciding','have decided','decided'], answer:'decided',
+    explanation:'«Last week» гэдэг нь тодорхой өнгөрсөн цагийн шинж → Past Simple «decided» хэрэглэнэ.' },
+  // Q12
+  { id:12, opts:['using to be','used to being','use to be','used to be','used be'], answer:'used to be',
+    explanation:'Өнгөрсөн үед тогтмол болж байсан зан байдлыг «used to + verb» бүтцээр илэрхийлнэ. Зөв хэлбэр нь «used to be» (infinitive).' },
+  // Q13
+  { id:13, opts:['had woken','woken','was woken','have woken','were woken'], answer:'was woken',
+    explanation:'«My baby» нэг тоо + «by a loud noise» — идэвхгүй байдал (passive). «Last night» өнгөрсөн цаг → Past Simple Passive: «was woken».' },
+  // Q14
+  { id:14, opts:['has been seen','have been seen','have see','has seen','is seen'], answer:'has been seen',
+    explanation:'«The film\'s special effects» олон тоо боловч нэр үгийн эзэн нь «effects» тул «have been seen» хэрэглэгдэх ёстой... Гэхдээ хариултын түлхүүрт «has been seen» гэж байна — «The film\'s special effects» нийлмэл субъектийн хувьд «has» хэрэглэгдэж болно.' },
+  // Q15
+  { id:15, opts:['he has been busy then','he were busy then','he was busy then','he is busy now','he is busy then'], answer:'he was busy then',
+    explanation:'Reported speech: «I am» → «he was» (backshift). «Now» → «then» болж хувирна. Тиймээс «he was busy then» зөв.' },
+  // Q16
+  { id:16, opts:['have loved','would have loved','loved','loves','has loved'], answer:'would have loved',
+    explanation:'3-р нөхцөлт өгүүлбэр: «If + had + V3, ... would have + V3». «If he hadn\'t become a sprinter» → «he would have loved to have been a fast bowler».' },
+  // Q17
+  { id:17, opts:['A','B','C','D'], answer:'B',
+    explanation:'«Much reasons» буруу — «much» нь тоологддоггүй нэр үгийн өмнө тавигддаг. «Reasons» нь тоологддог нэр үг тул «many reasons» байх ёстой. Тиймээс B хэсэг алдаатай.' },
+  // Q18
+  { id:18, opts:['A','B','C','D'], answer:'C',
+    explanation:'«If you had planted... you can be» — нөхцөлт өгүүлбэрт «can» биш «could» эсвэл «would» хэрэглэгдэх ёстой. C хэсэг («can») алдаатай.' },
+  // Q19
+  { id:19, opts:['A','B','C','D'], answer:'A',
+    explanation:'«A people» буруу — «people» нь хамтын нэр үг (collective noun), тоологддог тул «a» артикл авдаггүй. «A person» эсвэл зүгээр «people» байх ёстой. A хэсэг алдаатай.' },
+  // Q20
+  { id:20, opts:['hurricane','forest fire','snowstorm','flood','earthquake'], answer:'flood',
+    explanation:'«After the heavy rain» гэдэг нь хүнд бороо орсны дараа болсон гэж байна. Хүнд борооны дараа ихэвчлэн «flood» (үер) болдог. Бусад сонголтууд хүнд борооны шууд үр дагавар биш.' },
+  // Q21
+  { id:21, opts:['documentary','quiz show','chat show','soap opera','television commercials'], answer:'television commercials',
+    explanation:'«Many interesting adverts» гэж байна. Телевизийн сурталчилгааг «television commercials» эсвэл «adverts» гэнэ. Сонголтоос «television commercials» хамгийн тохиромжтой.' },
+  // Q22
+  { id:22, opts:['burglars','shoplifters','thieves','robberies','muggers'], answer:'robberies',
+    explanation:'«Always close the windows and lock the door» гэдэг нь орон гэрт нэвтрэн хулгайлдаг гэмт хэргийн тухай. «Robberies» нь ийм хулгайлалтыг илэрхийлнэ. «Burglars» нь хүн боловч «there are» ба «close windows» нь хулгайн үйлдлийг заадаг тул «robberies» зөв.' },
+  // Q23
+  { id:23, opts:['newspapers','papers','magazines','adverts','journals'], answer:'adverts',
+    explanation:'«Interesting words and pictures about a new product to make people buy it» — энэ нь сурталчилгааны тодорхойлолт. «Adverts» (advertisements) = бараа бүтээгдэхүүний зар.' },
+  // Q24
+  { id:24, opts:['bookstore','toy store','department store','hardware store','stationery'], answer:'department store',
+    explanation:'«A large store that sells different things» — олон янзын бараа нэг дээвэр дор зардаг дэлгүүрийг «department store» (их дэлгүүр) гэнэ.' },
+  // Q25
+  { id:25, opts:['away','over','for','off','down'], answer:'down',
+    explanation:'«Break down» = машин, тоног төхөөрөмж эвдрэх, ажиллахаа болих. «The truck broke down on the motorway» = ачааны машин замд эвдэрлэсэн.' },
+  // Q26
+  { id:26, opts:['into','up','for','out','after'], answer:'off',
+    explanation:'«Take off» = онгоц нислэгт гарах. «Before your flight is scheduled to take off» = онгоц хөөрөхөөс өмнө. Энэ бол авиацийн стандарт нэршил.' },
+  // Q27
+  { id:27, opts:['on','away','for','out','up'], answer:'on',
+    explanation:'«Put on» = хувцас өмсөх. «She didn\'t put on her jacket» = тэр куртикаа өмсөөгүй. «Put away» = хадгалах, «put out» = унтраах гэсэн өөр утгатай.' },
+  // Q28
+  { id:28, opts:['by','to','into','out','up'], answer:'into',
+    explanation:'«Come into money» = гэнэтийн байдлаар мөнгө өвлөх, авах. «She came into a huge amount of money when her cousin died» = үеэл нь нас барахад их мөнгө өвлөн авсан.' },
+  // Q29
+  { id:29, opts:['A sub-editor','A foreign correspondent','An artist','A critic','A continuity person'], answer:'A foreign correspondent',
+    explanation:'«Reports on events in other countries» = гадаад улсын мэдээ мэдээллийг тайлагнадаг хүн → «foreign correspondent» (гадаад харилцагч сурвалжлагч).' },
+  // Q30
+  { id:30, opts:['Spreadsheet','Hard disk','Modem','Disk drive','Word processor'], answer:'Disk drive',
+    explanation:'«Allows information to be read from a disk or stored» = диск уншиж, бичих төхөөрөмж → «Disk drive» (дискний хөтөч). Hard disk нь хадгалах зөөвөрлөгч өөрөө, disk drive нь унших/бичих төхөөрөмж.' },
+  // Q31
+  { id:31, opts:['A critic','A continuity person','A sub-editor','A foreign correspondent','A make-up artist'], answer:'A make-up artist',
+    explanation:'«Puts special paint and color on the faces of people appearing on TV» = телевизийн нэвтрүүлэгчид, жүжигчдэд нүүр будалт хийдэг хүн → «make-up artist».' },
+  // Q32
+  { id:32, opts:['to be extremely happy','to be extremely boring','to get a big award','to get a good condition','to win easily'], answer:'to be extremely happy',
+    explanation:'«In seventh heaven» = долдугаар тэнгэрт байх → маш их баярлах, туйлын аз жаргалтай байх гэсэн утгатай idiom. Контекстэд «wish was fulfilled» гэж байна — мөрөөдөл биелсэн тул туйлын баяртай байгаа.' },
+  // Q33
+  { id:33, opts:["I'd love to go to the cinema","Yes, pleased to see you","Oh, I do apologize","I'd rather have some pasta","That's awful"], answer:"I'd rather have some pasta",
+    explanation:'Ken пицца идэхийг санал болгож байна. Bob өөр зүйл идмээр байна гэж хариулах нь логик. «I\'d rather have...» = ... идсэн нь дээр гэсэн эелдэг татгалзал.' },
+  // Q34
+  { id:34, opts:["No, thank you.","Don't mention it.","I haven't a clue","Yes, I think so.","Ok. I'll take it."], answer:"I haven't a clue",
+    explanation:'Замбийн нийслэлийн талаар мэдэхгүй байгааг илэрхийлэх хариулт. «I haven\'t a clue» = огт мэдэхгүй байна гэсэн хэллэг. (Замбийн нийслэл = Лусака)' },
+  // Q35
+  { id:35, opts:["It is 55","One packet will be enough","That's very kind of you","Yes, I think so","Ok. I'll take it"], answer:"One packet will be enough",
+    explanation:'«How much spaghetti do we need?» → хэмжээний тухай асуулт. «One packet will be enough» = нэг уут хангалттай гэдэг нь логик хариулт. Бусад сонголтууд хамааралгүй.' },
+  // Q36
+  { id:36, opts:["Would you like to leave a message?","May I sit here, please","What would you like to do this weekend?","How can I help you, sir?","How about going to the concert?"], answer:"How can I help you, sir?",
+    explanation:'«I\'ve got a problem with my computer» гэсэн хариулт нь тусламж эрэх хариулт. Ийм хариулт авахын тулд «How can I help you?» гэж асуусан байх ёстой.' },
+  // Q37
+  { id:37, opts:['History','Number','Location','Nation','Language'], answer:'Language',
+    explanation:'«English has taken many words from many other languages» — Англи хэл бусад хэлнүүдээс үгс зээлсэн. Энэ нь хэлний тухай ярьж байна → «Language».' },
+  // Q38
+  { id:38, opts:['Height','Intellectual ability','Color','General appearance','Relationships'], answer:'General appearance',
+    explanation:'«Slim», «skinny», «nice figure», «attractive shape» — эдгээр нь бие галбир, харагдах байдлын тодорхойлолт → «General appearance» (ерөнхий гадаад төрх).' },
+  // Q39
+  { id:39, opts:['Work','Economics','Business','Education','Technology'], answer:'Business',
+    explanation:'«Market research», «machines would sell», «recession» — эдгээр нь бизнесийн нэр томьёо. Зах зээлийн судалгаа, борлуулалт, хямралын тухай ярьж байна → «Business».' },
+  // Q40
+  { id:40, opts:['Lifestyle','Politics','Computer technology','Medical technology','Medicine'], answer:'Medical technology',
+    explanation:'«Artificial hips», «prosthetic leg», «robotic arm» — хиймэл эрхтнүүд, эмнэлгийн техник технологийн тухай. Энэ нь «Medical technology» (эмнэлгийн технологи).' },
+  // Q41
+  { id:41, opts:['It is valid from February 2','It is valid during evening hours only.','It is suitable for professional fishermen','It is transferable to any family member','It is valid from February 15th'], answer:'It is valid from February 15th',
+    explanation:'«Period of Validity: February 15 – February 25» гэж байна. Зөвшөөрөл 2-р сарын 15-наас хүчинтэй болдог — Date Issued (2-р сарын 2) нь олгосон огноо, хүчинтэй эхлэх огноо биш.' },
+  // Q42
+  { id:42, opts:['Their permit and any fish in their possession','A valid driver\'s license and social security number','Proof of their home address','Their permit receipt and a passport photo','A valid fisher\'s license'], answer:'Their permit and any fish in their possession',
+    explanation:'Загварт «produce this permit and any fish in his/her possession upon demand» гэж бичигдсэн — зөвшөөрлөө болон барьсан загасаа эрх бүхий ажилтанд үзүүлэх үүрэгтэй.' },
+  // Q43
+  { id:43, opts:['Twenty years','One year','One week','Twelve years','Thirty years'], answer:'Twelve years',
+    explanation:'Зарт «AAA Car Groomers have been serving the Malaku area for the last twelve years» гэж тодорхой бичигдсэн → 12 жил.' },
+  // Q44
+  { id:44, opts:['It provides scheduled services','It is open 24 hours a day','It is open half day','It sponsors a local environmental organization','It provides discount for long term customers.'], answer:'It provides scheduled services',
+    explanation:'«We offer weekly and biweekly cleaning... services» гэдэг нь тогтмол хуваарийн дагуу үйлчилдэг гэсэн үг → «It provides scheduled services» (хуваарьт үйлчилгээ).' },
+  // Q45
+  { id:45, opts:['To wash cars in under 20 minutes.','To repair any windows.','To repair any visible scratches','To check the engine.','To better competitors prices'], answer:'To better competitors prices',
+    explanation:'«If you can find the same service for a cheaper price, we promise to beat it» — өрсөлдөгчийн үнэ хямд байвал тэднээс ч хямд болгоно гэж амалж байна → «To better competitors prices».' },
+  // Q46
+  { id:46, opts:['Gift vouchers','A complimentary wheel alignment.','A free bottle of engine oil','A discount on a service','A free bottle of window cleaner'], answer:'A discount on a service',
+    explanation:'«As part of this month\'s special offer we will give you a 50 percent discount on our biweekly car grooming services» — хоёр долоо хоног тутам угаалгын үйлчилгээнд 50% хөнгөлөлт → «A discount on a service».' },
+];
+
+// ─── PART II questions (separate pool) ───
+const questions2 = [
+  // 2.1 Personality
+  { id:'p1a', opts:['Inquisitive','Pessimistic','Reliable','Extravagant','Argumentative'], answer:'Reliable',
+    explanation:'Цагтаа ирдэг хүн — найдвартай (Reliable). «Arrange to meet at 8 am» → «arrive at 8 am» = цагдаа хүрдэг байдал.' },
+  { id:'p1b', opts:['Inquisitive','Pessimistic','Reliable','Extravagant','Argumentative'], answer:'Inquisitive',
+    explanation:'Цонхоор гадагш харж машин ирснийг шалгадаг — сониуч (Inquisitive). Ямар зүйл болж байгааг мэдмээр байдаг зан.' },
+  { id:'p1c', opts:['Inquisitive','Pessimistic','Reliable','Extravagant','Argumentative'], answer:'Extravagant',
+    explanation:'Шалтгаангүйгээр найз нөхдөд бэлэг авдаг — өгөөмөр, хэтэрхий зарцуулдаг (Extravagant).' },
+  { id:'p1d', opts:['Inquisitive','Pessimistic','Reliable','Extravagant','Argumentative'], answer:'Argumentative',
+    explanation:'Бусадтай байнга санал зөрөлддөг — маргаанч (Argumentative). «Frequently disagree» = маргалддаг.' },
+  { id:'p1e', opts:['Inquisitive','Pessimistic','Reliable','Extravagant','Argumentative'], answer:'Pessimistic',
+    explanation:'Асуудал гарахад хамгийн муу зүйл болно гэж боддог — гутранги (Pessimistic). «Think the worst» = муу зүйл болно гэж найдах.' },
+
+  // 2.2 Quantity
+  { id:'p2a', opts:['an ear','a dozen','a loaf','a box','a cup'], answer:'a box',
+    explanation:'«Corn flakes» нь хайрцган дахь бүтээгдэхүүн. «A box of corn flakes» = эрдэнэ шишний хайрцаг.' },
+  { id:'p2b', opts:['an ear','a dozen','a loaf','a box','a cup'], answer:'a loaf',
+    explanation:'«Bread» нь тал талхаар хэмждэг. «A loaf of bread» = нэг тал талх.' },
+  { id:'p2c', opts:['an ear','a dozen','a loaf','a box','a cup'], answer:'an ear',
+    explanation:'«Corn» (эрдэнэ шиш) нь «ear»-ээр тоологддог. «An ear of corn» = нэг бадам эрдэнэ шиш.' },
+  { id:'p2d', opts:['an ear','a dozen','a loaf','a box','a cup'], answer:'a dozen',
+    explanation:'«Eggs» ихэвчлэн «dozen»-aar тоологддог. «A dozen of eggs» = арван хоёр өндөг.' },
+  { id:'p2e', opts:['an ear','a dozen','a loaf','a box','a cup'], answer:'a cup',
+    explanation:'«Tea» нь шингэн тул «cup»-аар хэмждэг. «A cup of tea» = нэг аяга цай.' },
+
+  // 2.3 Word Forms
+  { id:'p3a', opts:['differences','difficulties','difference','difficulty','differ'], answer:'difficulties',
+    explanation:'«Involves many ___» — «many» дараа олон тооны нэр үг хэрэглэнэ. «Difficulties» = бэрхшээлүүд (олон тоо).' },
+  { id:'p3b', opts:['Know','known','knowledge','knows','Knowledgement'], answer:'knowledge',
+    explanation:'«Some ___ of management» — «some» дараа тоологддоггүй нэр үг хэрэглэнэ. «Knowledge» = мэдлэг.' },
+  { id:'p3c', opts:['Commitment','Commit','Comunits','Committing','Committed'], answer:'Commitment',
+    explanation:'«Make a ___» — «a» артиклийн дараа нэр үг хэрэглэнэ. «Commitment» = үүрэг хариуцлага, зорилго.' },
+  { id:'p3d', opts:['Financially','Finance','Financies','Financing','Financial'], answer:'Financial',
+    explanation:'«___ support» — «support» нэр үгийн өмнө тодотгол үг (adjective) хэрэглэнэ. «Financial» = санхүүгийн.' },
+  { id:'p3e', opts:['repays','repay','Repaying','repaid','Repayments'], answer:'Repayments',
+    explanation:'«Make the ___ regularly» — «the» артиклийн дараа болон «regularly» (тогтмол) гэсэн дайвар үгтэй нэр үг хэрэглэнэ. «Repayments» = эргэн төлөлтүүд.' },
+
+  // 2.4 Synonym
+  { id:'p4a',
+    opts:['a planned romantic meeting','had a romantic relationship with','the relationship ended','important romantic relationship','became friends with'],
+    answer:'a planned romantic meeting',
+    explanation:'«Date» = урьдчилан төлөвлөсөн романтик уулзалт (a planned romantic meeting). «First date» = анхны уулзалт.' },
+  { id:'p4b',
+    opts:['a planned romantic meeting','had a romantic relationship with','the relationship ended','important romantic relationship','became friends with'],
+    answer:'had a romantic relationship with',
+    explanation:'«Went out with» = романтик харилцаатай байсан (had a romantic relationship with). «Go out with someone» = хэн нэгэнтэй хамт явах, харилцаатай байх.' },
+  { id:'p4c',
+    opts:['a planned romantic meeting','had a romantic relationship with','the relationship ended','important romantic relationship','became friends with'],
+    answer:'the relationship ended',
+    explanation:'«Broke up» = харилцаа дуусгавар болсон (the relationship ended). «Break up» = салах, тасрах.' },
+  { id:'p4d',
+    opts:['a planned romantic meeting','had a romantic relationship with','the relationship ended','important romantic relationship','became friends with'],
+    answer:'important romantic relationship',
+    explanation:'«Serious relationship» = чухал романтик харилцаа (important romantic relationship). «Serious» = ноцтой, чухал гэсэн утгатай.' },
+  { id:'p4e',
+    opts:['a planned romantic meeting','had a romantic relationship with','the relationship ended','important romantic relationship','became friends with'],
+    answer:'became friends with',
+    explanation:'«Got to know» = танилцах, найз болох (became friends with). «Get to know someone» = хэн нэгэнтэй танилцах.' },
+];
+const letters = ['A','B','C','D','E'];
+const allQuestions = [...questions, ...questions2];
+const state = {};   // { qid: selectedOpt }
+let totalQuestions = allQuestions.length;
+
+// ═══════════════ RENDER OPTIONS ═══════════════
+function renderAll() {
+  allQuestions.forEach(q => {
+    const wrap = document.getElementById(`opts-${q.id}`);
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    q.opts.forEach((opt, i) => {
+      const div = document.createElement('div');
+      div.className = 'option';
+      div.dataset.qid = q.id;
+      div.dataset.opt = opt;
+      div.innerHTML = `<span class="opt-letter">${letters[i]}</span><span>${opt}</span>`;
+      div.addEventListener('click', () => selectOpt(q.id, opt, div));
+      wrap.appendChild(div);
+    });
+  });
+}
+
+function selectOpt(qid, opt, el) {
+  if (state[qid] !== undefined) return;
+  state[qid] = opt;
+
+  const q = allQuestions.find(x => String(x.id) === String(qid));
+  const wrap = document.getElementById(`opts-${qid}`);
+  const fb   = document.getElementById(`fb-${qid}`);
+  const card = document.getElementById(`qc-${qid}`);
+  const correct = q.answer;
+  const isCorrect = opt === correct;
+
+  // mark all options
+  wrap.querySelectorAll('.option').forEach(o => {
+    o.classList.add('disabled');
+    if (o.dataset.opt === correct) o.classList.add('correct-ans');
+    else if (o.dataset.opt === opt) o.classList.add('wrong-ans');
+  });
+
+  // feedback
+  const resultLine = isCorrect ? '✓ Зөв хариулт!' : `✗ Буруу. Зөв хариулт: ${correct}`;
+  const expText = q.explanation || '';
+  fb.innerHTML = `<div class="fb-result">${resultLine}</div>${expText ? `<div class="fb-explanation">💡 ${expText}</div>` : ''}`;
+  fb.className = `q-feedback show ${isCorrect ? 'ok' : 'no'}`;
+
+  // card
+  card.classList.add('answered', 'revealed');
+  card.classList.add(isCorrect ? 'correct-card' : 'wrong-card');
+
+  updateScoreboard();
+}
+
+// ═══════════════ SCOREBOARD ═══════════════
+function updateScoreboard() {
+  const answered = Object.keys(state).length;
+  const correct  = Object.keys(state).filter(k => {
+    const q = allQuestions.find(x => String(x.id) === String(k));
+    return q && state[k] === q.answer;
+  }).length;
+  const wrong = answered - correct;
+  const pct = answered > 0 ? Math.round(correct / totalQuestions * 100) : null;
+
+  document.getElementById('sc-answered').textContent = answered;
+  document.getElementById('sc-correct').textContent  = correct;
+  document.getElementById('sc-wrong').textContent    = wrong;
+  document.getElementById('sc-pct').textContent      = pct !== null ? pct + '%' : '—';
+
+  document.getElementById('progressBar').style.width = (answered / totalQuestions * 100) + '%';
+  updateResults(answered, correct, wrong);
+}
+
+function updateResults(answered, correct, wrong) {
+  const unanswered = totalQuestions - answered;
+  const pct = Math.round(correct / totalQuestions * 100);
+
+  document.getElementById('res-pct').textContent = pct + '%';
+  document.getElementById('res-score').textContent = correct;
+  document.getElementById('res-total').textContent = totalQuestions;
+  document.getElementById('res-correct').textContent = correct;
+  document.getElementById('res-wrong').textContent = wrong;
+  document.getElementById('res-unanswered').textContent = unanswered;
+
+  let tier = 'D', label = 'Дахин оролдоорой';
+  if (pct >= 90) { tier = 'A'; label = '🏆 Онц сайн!'; }
+  else if (pct >= 75) { tier = 'B'; label = '🌟 Сайн!'; }
+  else if (pct >= 55) { tier = 'C'; label = '✅ Дунд зэрэг'; }
+
+  document.getElementById('res-tier').innerHTML = `<div class="tier-badge tier-${tier}">${label}</div>`;
+}
+
+// ═══════════════ TABS ═══════════════
+// Section index → tab index mapping (Results tab is idx=4 in sections but tab index 8)
+const SEC_TO_TAB = [0,1,2,3,8,4,5,6,7]; // sec 0-8 → tab position (tabs: 0-8, skipping sep divs)
+function showSection(idx) {
+  document.querySelectorAll('.section-panel').forEach((p,i) => {
+    p.classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    t.classList.toggle('active', i === SEC_TO_TAB[idx]);
+  });
+  if (idx === 4) {
+    const a = Object.keys(state).length;
+    const c = Object.keys(state).filter(k => {
+      const q = allQuestions.find(x => String(x.id) === String(k));
+      return q && state[k] === q.answer;
+    }).length;
+    updateResults(a, c, a - c);
+    buildAnswerKeyTable();
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+// ═══════════════ ANSWER KEY TABLE ═══════════════
+function buildAnswerKeyTable() {
+  const table = document.getElementById('akTable');
+  table.innerHTML = `<tr><th>№</th><th>Зөв хариулт</th><th>Таны хариулт</th><th>Үр дүн</th></tr>`;
+  allQuestions.forEach(q => {
+    const yours = state[q.id];
+    const isAnswered = yours !== undefined;
+    const isCorrect = yours === q.answer;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${q.id}</td>
+      <td>${q.answer}</td>
+      <td style="color:${isAnswered ? (isCorrect ? 'var(--correct)' : 'var(--wrong)') : 'var(--muted)'}">${yours || '—'}</td>
+      <td><span class="ak-mark ${isAnswered ? (isCorrect ? 'ok' : 'no') : ''}">${isAnswered ? (isCorrect ? '✓' : '✗') : '·'}</span></td>
+    `;
+    table.appendChild(tr);
+  });
+}
+
+function toggleAnswerKey() {
+  const el = document.getElementById('answerKeyDiv');
+  el.classList.toggle('show');
+  buildAnswerKeyTable();
+}
+
+// ═══════════════ RESET ═══════════════
+function resetExam() {
+  if (!confirm('Шалгалтыг дахин эхлэх үү? Бүх хариулт устгагдана.')) return;
+  Object.keys(state).forEach(k => delete state[k]);
+
+  // re-render
+  renderAll();
+
+  // reset cards
+  document.querySelectorAll('.q-card').forEach(c => {
+    c.className = 'q-card';
+  });
+  document.querySelectorAll('.q-feedback').forEach(f => {
+    f.className = 'q-feedback';
+    f.textContent = '';
+  });
+
+  document.getElementById('progressBar').style.width = '0%';
+  document.getElementById('sc-answered').textContent = '0';
+  document.getElementById('sc-correct').textContent = '0';
+  document.getElementById('sc-wrong').textContent = '0';
+  document.getElementById('sc-pct').textContent = '—';
+  document.getElementById('answerKeyDiv').classList.remove('show');
+
+  showSection(0);
+}
+
+// ═══════════════ MODAL ═══════════════
+function openRules() { document.getElementById('rulesModal').classList.add('open'); }
+function closeRules() { document.getElementById('rulesModal').classList.remove('open'); }
+document.getElementById('rulesModal').addEventListener('click', function(e) {
+  if (e.target === this) closeRules();
+});
+
+// ═══════════════ ACCORDION ═══════════════
+function toggleAcc(id) {
+  const el = document.getElementById(id);
+  el.classList.toggle('open');
+}
+
+function togglePassage(bodyId, btnId) {
+  const body = document.getElementById(bodyId);
+  const btn  = document.getElementById(btnId);
+  const isOpen = body.classList.toggle('open');
+  btn.classList.toggle('open', isOpen);
+  btn.querySelector('.arr').style.transform = isOpen ? 'rotate(180deg)' : '';
+}
+
+// ═══════════════ INIT ═══════════════
+renderAll();
+updateResults(0, 0, 0);
+
+// Show rules on first load
+setTimeout(openRules, 400);
+// ASCII CANVAS
+
+(function(){
+  const canvas = document.getElementById('ascii-canvas');
+  const ctx = canvas.getContext('2d');
+  const chars = '01アイウエオabcdefghijklmnopqrstuvwxyz!@#$%^&*';
+  let W,H,cols,rows,drops;
+  
+  function resize(){
+    W = canvas.width = canvas.offsetWidth;
+    H = canvas.height = canvas.offsetHeight;
+    cols = Math.floor(W/14);
+    rows = Math.floor(H/18);
+    drops = Array.from({length:cols},()=>Math.floor(Math.random()*rows));
+  }
+  resize();
+  window.addEventListener('resize',resize);
+  
+  function draw(){
+    ctx.fillStyle='rgba(17,17,17,0.06)';
+    ctx.fillRect(0,0,W,H);
+    
+    for(let i=0;i<cols;i++){
+      const ch = chars[Math.floor(Math.random()*chars.length)];
+      const x = i*14;
+      const y = drops[i]*18;
+      
+      // color gradient: orange at top → dim at bottom
+      const progress = drops[i]/rows;
+      if(progress < 0.3){
+        ctx.fillStyle=`rgba(255,${Math.floor(77+100*progress)},0,${0.9-progress*0.5})`;
+      } else {
+        ctx.fillStyle=`rgba(${Math.floor(200-progress*150)},${Math.floor(200-progress*150)},${Math.floor(200-progress*150)},${0.4-progress*0.3})`;
+      }
+      ctx.font='12px monospace';
+      ctx.fillText(ch,x,y);
+      
+      if(drops[i]*18>H && Math.random()>0.975) drops[i]=0;
+      else drops[i]++;
+    }
+  }
+  
+  setInterval(draw,60);
+})();
+
+</script>
+</body>
+</html>
